@@ -17,6 +17,8 @@ function IosScrollLock({
   bgColor = "",
 }: IosScrollLockProps) {
 
+  const isActive = isOpen && !isInline;
+
   useEffect(() => {
     const isIOS =
         /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -31,13 +33,16 @@ function IosScrollLock({
 
     if (isIOS) {
       setIOSHeight();
+
+      if (!isActive) return;
+
       window.addEventListener("resize", setIOSHeight);
 
       return () => {
         window.removeEventListener("resize", setIOSHeight);
       };
     }
-  }, []);
+  }, [isActive]);
 
   const rootStyle = bgColor && !/[;{}]/.test(bgColor)
     ? ({ "--isl-bg": bgColor } as React.CSSProperties)
