@@ -84,6 +84,10 @@ import 'react-ios-scroll-lock/css';
 <IosScrollLock isInline={true}>
 ```
 
+### Note: to stack modals, render them next to each other (or use React Portal), not one inside another
+
+### Note: needs iOS 16 or later, the first version where Safari supports "overscroll-behavior"
+
 ## Contributing
 
 Pull requests are welcome. For major changes, please open an issue first

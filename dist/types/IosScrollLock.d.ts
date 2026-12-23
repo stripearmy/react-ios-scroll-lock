@@ -1,5 +1,4 @@
 import React from 'react';
-import './css/styles.css';
 export interface IosScrollLockProps {
     bgColor?: string;
     isInline?: boolean;
