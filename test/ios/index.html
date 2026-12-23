@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iOS scroll lock test</title>
+<style id="lib"></style>
+<style>
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px system-ui;color:#111;background:#fff}
+#hud{position:fixed;top:0;left:0;right:0;z-index:999;background:#111;color:#7f7;font:12px/1.35 ui-monospace,monospace;padding:env(safe-area-inset-top) 6px 6px;pointer-events:none;white-space:pre-wrap}
+#hud button{pointer-events:auto;font:15px system-ui;padding:9px 12px;margin:6px 6px 4px 0}
+header{position:sticky;top:0;z-index:5;padding:14px;background:#fffa;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.hero{height:260px;background-size:cover;display:grid;place-items:center;color:#fff;text-shadow:0 2px 12px #000}
+section{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+.card{position:relative;border-radius:14px;box-shadow:0 6px 24px #0003;overflow:hidden;background:linear-gradient(#fff,#eef);padding-bottom:8px}
+.card img{width:100%;display:block;filter:saturate(1.2)}
+.card h3,.card p,.row{margin:6px 8px}
+.badge{position:absolute;top:8px;left:8px;background:#e33;color:#fff;border-radius:9px;padding:2px 8px;animation:pulse 1.5s infinite alternate}
+.spin{position:fixed;right:10px;bottom:120px;width:30px;height:30px;border:4px solid #38f;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes pulse{to{transform:scale(1.15)}}
+@keyframes spin{to{transform:rotate(1turn)}}
+svg{width:90%;height:30px;fill:#38f}
+.row{display:flex;gap:4px}
+.row input{width:40px}
+td{border:1px solid #ccc;padding:3px 8px}
+</style>
+<script type="importmap">{"imports":{"react":"./react.mjs"}}</script>
+</head>
+<body>
+<div id="root"></div>
+<div id="hud"><button id="run">Run test</button><button id="toggle">Open / close</button><button id="version">Version</button>
+<div id="live"></div><div id="results">Loading</div></div>
+<script type="module">
+import React, { useState, createRoot, flushSync } from './react.mjs';
+import { IosScrollLock as Baseline } from './baseline-1.0.10/lib.mjs';
+import { IosScrollLock as Current } from '../../dist/react-ios-scroll-lock.esm.js';
+
+const $ = id => document.getElementById(id);
+const h = React.createElement;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const frame = () => new Promise(r => requestAnimationFrame(() => r(performance.now())));
+const median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+const css = url => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw Error(`${url}: ${r.status}`); return r.text(); });
+
+const versions = {
+  '1.0.10': { Lock: Baseline, css: await css('./baseline-1.0.10/styles.css') },
+  current: { Lock: Current, css: await css('../../dist/css/styles.css') },
+};
+
+const images = range(8).map(k => {
+  const c = document.createElement('canvas');
+  c.width = 600; c.height = 400;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 300; i++) {
+    x.fillStyle = `hsl(${(k * 45 + i) % 360} 70% ${30 + i % 50}%)`;
+    x.beginPath(); x.arc((i * 97) % 600, (i * 61) % 400, 10 + i % 50, 0, 7); x.fill();
+  }
+  return c.toDataURL('image/jpeg', .8);
+});
+
+const Card = ({ i }) => h('article', { className: 'card' },
+  h('img', { src: images[i % 8], alt: '' }),
+  h('div', { className: 'badge' }, 'New'),
+  h('h3', null, 'Product ', i),
+  h('p', null, 'Rich card with ', h('b', null, 'bold'), ', ', h('a', { href: '#x' }, 'links'), ' and text that wraps over a few lines.'),
+  h('svg', { viewBox: '0 0 100 30' }, range(10).map(j => h('rect', { key: j, x: j * 10, y: 30 - (i * 7 + j * 11) % 28, width: 8, height: 28, rx: 2 }))),
+  h('div', { className: 'row' }, h('input', { defaultValue: i }), h('select', null, h('option', null, 'One'), h('option', null, 'Two')), h('button', null, 'Buy')));
+const Table = ({ n }) => h('table', null, h('tbody', null, range(n).map(i => h('tr', { key: i }, range(6).map(j => h('td', { key: j }, i * j))))));
+
+const renders = { page: 0, modal: 0 };
+const Page = () => { renders.page++; return h(React.Fragment, null,
+  h('header', null, 'Sticky blurred header'), h('div', { className: 'spin' }),
+  h('div', { className: 'hero', style: { backgroundImage: `url(${images[0]})` } }, h('h1', null, 'Full page')),
+  h('section', null, range(120).map(i => h(Card, { key: i, i }))), h(Table, { n: 150 })); };
+const Modal = () => { renders.modal++; return h('div', { style: { flex: 'none', paddingTop: 230 } },
+  h('section', null, range(30).map(i => h(Card, { key: i, i }))), h(Table, { n: 40 })); };
+const page = h(Page), modal = h(Modal);
+
+let version = 'current', open = false, setState;
+function App() {
+  const [s, set] = useState({ version, open });
+  setState = set;
+  const { Lock } = versions[s.version];
+  return h(React.Fragment, null, page,
+    h(Lock, { key: s.version, isOpen: s.open, bgColor: 'rgba(255,255,255,.92)' }, modal),
+    range(4).map(i => h(Lock, { key: s.version + i }, 'x')));
+}
+const update = () => flushSync(() => setState({ version, open }));
+const setOpen = v => { open = v; update(); };
+const setVersion = v => { version = v; open = false; $('lib').textContent = versions[v].css; update(); };
+
+$('lib').textContent = versions.current.css;
+flushSync(() => createRoot($('root')).render(h(App)));
+
+async function phase(value) {
+  const times = [], end = performance.now() + 500;
+  let last = performance.now();
+  setOpen(value);
+  while (last < end) { const now = await frame(); times.push(now - last); last = now; }
+  return Math.max(...times);
+}
+
+async function resize() {
+  const own = Object.getOwnPropertyDescriptor(window, 'innerHeight'), times = [];
+  let height = 500;
+  Object.defineProperty(window, 'innerHeight', { get: () => height, configurable: true });
+  for (let i = 0; i < 15; i++) {
+    height++;
+    const start = performance.now();
+    dispatchEvent(new Event('resize'));
+    document.body.offsetHeight;
+    times.push(performance.now() - start);
+  }
+  own ? Object.defineProperty(window, 'innerHeight', own) : delete window.innerHeight;
+  dispatchEvent(new Event('resize'));
+  return median(times);
+}
+
+async function scrollFps() {
+  const start = performance.now();
+  let now = start, frames = 0;
+  while (now < start + 1200) { scrollBy(0, 8); now = await frame(); frames++; }
+  scrollTo(0, 0);
+  return frames / (now - start) * 1000;
+}
+
+let running = false;
+async function run() {
+  if (running) return;
+  running = true;
+  const results = {}, names = Object.keys(versions);
+  try {
+    scrollTo(0, 0);
+    for (let round = 0; round < 3; round++) {
+      for (const name of round % 2 ? [...names].reverse() : names) {
+        $('results').textContent = `Round ${round + 1} of 3: ${name}. Don't touch the screen.`;
+        setVersion(name);
+        await wait(800);
+        const r = results[name] ??= { open: [], close: [], fps: [], closed: [], opened: [], renders: 0 };
+        const before = renders.page + renders.modal;
+        for (let i = 0; i < 5; i++) { r.open.push(await phase(true)); r.close.push(await phase(false)); }
+        r.closed.push(await resize());
+        setOpen(true); await wait(400);
+        r.opened.push(await resize());
+        setOpen(false); await wait(400);
+        r.renders += renders.page + renders.modal - before;
+        r.fps.push(await scrollFps());
+        const input = document.querySelector('.isl_holder input');
+        input.focus({ preventScroll: true });
+        r.focus = document.activeElement === input;
+        input.blur();
+      }
+    }
+    $('results').textContent = names.map(n => { const r = results[n]; return `${n}
+ open, slowest frame  ${median(r.open).toFixed(0)} ms
+ close, slowest frame ${median(r.close).toFixed(0)} ms
+ page scroll, closed  ${median(r.fps).toFixed(0)} fps
+ resize closed / open ${median(r.closed).toFixed(1)} / ${median(r.opened).toFixed(1)} ms
+ re-renders ${r.renders}, closed focusable: ${r.focus ? 'yes' : 'no'}`; }).join('\n');
+  } catch (e) { $('results').textContent = `Failed: ${e.message}`; }
+  finally { setVersion('current'); running = false; }
+  return results;
+}
+
+let startY = 0;
+setInterval(() => {
+  const m = document.querySelector('.isl_holder--open');
+  if (!m) startY = scrollY;
+  const vh = parseFloat(document.documentElement.style.getPropertyValue('--isl-vh')) * 100;
+  $('live').textContent = `${version} | window ${innerHeight} --isl-vh ${vh ? Math.round(vh) : '-'} modal ${m ? m.offsetHeight : '-'} | background moved ${m ? Math.round(Math.abs(scrollY - startY)) : '-'}`;
+}, 200);
+
+$('run').onclick = run;
+$('toggle').onclick = () => running || setOpen(!open);
+$('version').onclick = () => running || setVersion(version === 'current' ? '1.0.10' : 'current');
+$('results').textContent = `${document.getElementsByTagName('*').length} elements. Ready.`;
+window.runTest = run;
+</script>
+</body>
+</html>

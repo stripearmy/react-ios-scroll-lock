@@ -17,10 +17,12 @@ function IosScrollLock({
   bgColor = "",
 }: IosScrollLockProps) {
 
+  const isActive = isOpen && !isInline;
+
   useEffect(() => {
     const isIOS =
-        typeof window !== "undefined" &&
-        navigator.userAgent.match(/iPhone|iPad|iPod/i);
+        /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
     function setIOSHeight() {
       document.documentElement.style.setProperty(
@@ -31,15 +33,18 @@ function IosScrollLock({
 
     if (isIOS) {
       setIOSHeight();
+
+      if (!isActive) return;
+
       window.addEventListener("resize", setIOSHeight);
 
       return () => {
         window.removeEventListener("resize", setIOSHeight);
       };
     }
-  }, []);
+  }, [isActive]);
 
-  const rootStyle = bgColor
+  const rootStyle = bgColor && !/[;{}]/.test(bgColor)
     ? ({ "--isl-bg": bgColor } as React.CSSProperties)
     : undefined;
 

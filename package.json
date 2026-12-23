@@ -8,22 +8,31 @@
   "type": "module",
   "exports": {
     ".": {
-      "import": "./dist/react-ios-scroll-lock.esm.js",
-      "require": "./dist/react-ios-scroll-lock.js",
-      "types": "./dist/types/index.d.ts"
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/react-ios-scroll-lock.esm.js"
+      },
+      "require": {
+        "types": "./dist/types/index.d.cts",
+        "default": "./dist/react-ios-scroll-lock.cjs"
+      }
     },
     "./css": "./dist/css/index.js",
     "./styles.css": "./dist/css/styles.css"
   },
-  "main": "dist/react-ios-scroll-lock.js",
+  "main": "dist/react-ios-scroll-lock.cjs",
   "module": "dist/react-ios-scroll-lock.esm.js",
   "types": "dist/types/index.d.ts",
+  "sideEffects": [
+    "**/*.css",
+    "./dist/css/index.js"
+  ],
   "files": [
     "dist"
   ],
   "scripts": {
     "clean": "rm -rf dist",
-    "build": "npx rollup -c",
+    "build": "rollup -c",
     "prepare": "npm run build"
   },
   "peerDependencies": {
@@ -33,14 +42,13 @@
   "devDependencies": {
     "@rollup/plugin-commonjs": "^24.0.1",
     "@rollup/plugin-node-resolve": "^15.0.1",
-    "@rollup/plugin-terser": "^0.4.3",
+    "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^11.0.0",
     "@types/node": "^20.11.0",
     "@types/react": "^18.0.28",
     "@types/react-dom": "^18.0.11",
+    "lightningcss": "^1.29.0",
     "rollup": "^3.29.4",
-    "rollup-plugin-copy": "^3.5.0",
-    "rollup-plugin-postcss": "^4.0.2",
     "tslib": "^2.6.2",
     "typescript": "^4.9.5"
   },
