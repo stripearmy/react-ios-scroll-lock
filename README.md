@@ -84,6 +84,27 @@ import 'react-ios-scroll-lock/css';
 <IosScrollLock isInline={true}>
 ```
 
+### Focusing an element inside the modal when it opens<br /><br />Note: Closed modals are hidden from the keyboard and screen readers, so an element inside can only be focused after the modal has opened
+
+```javascript
+// Doesn't work: the modal is still closed when focus() runs
+const open = () => {
+  setIsOpen(true);
+  inputRef.current.focus();
+};
+```
+
+```javascript
+// Works: focus after "isOpen" has changed
+useEffect(() => {
+  if (isOpen) inputRef.current.focus();
+}, [isOpen]);
+
+<IosScrollLock isOpen={isOpen}>
+  <input ref={inputRef} />
+</IosScrollLock>
+```
+
 ### Note: to stack modals, render them next to each other (or use React Portal), not one inside another
 
 ### Note: needs iOS 16 or later, the first version where Safari supports "overscroll-behavior"
